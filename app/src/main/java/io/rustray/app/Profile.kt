@@ -69,6 +69,7 @@ data class Profile(
     val sni: String = "",
     val fingerprint: String = "chrome",
     val alpn: String = "",
+    val allowInsecure: Boolean = false,
     val publicKey: String = "",
     val shortId: String = "",
     val spiderX: String = "",
@@ -114,6 +115,7 @@ data class Profile(
         .put("sni", sni)
         .put("fingerprint", fingerprint)
         .put("alpn", alpn)
+        .put("allowInsecure", allowInsecure)
         .put("publicKey", publicKey)
         .put("shortId", shortId)
         .put("spiderX", spiderX)
@@ -152,6 +154,7 @@ data class Profile(
             sni = json.optString("sni"),
             fingerprint = json.optString("fingerprint", "chrome"),
             alpn = json.optString("alpn"),
+            allowInsecure = json.optBoolean("allowInsecure", false),
             publicKey = json.optString("publicKey"),
             shortId = json.optString("shortId"),
             spiderX = json.optString("spiderX"),

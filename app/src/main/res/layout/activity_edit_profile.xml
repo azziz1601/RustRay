@@ -444,6 +444,23 @@
                     android:maxLines="1" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swAllowInsecure"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minHeight="48dp"
+                android:text="@string/allow_insecure"
+                android:textColor="@color/text" />
+
+            <TextView
+                android:id="@+id/tvAllowInsecureDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/allow_insecure_desc"
+                android:textColor="@color/text_dim"
+                android:textSize="12sp" />
+
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/tilPublicKey"
                 android:layout_width="match_parent"
