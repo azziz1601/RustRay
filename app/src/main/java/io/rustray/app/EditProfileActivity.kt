@@ -79,6 +79,8 @@ class EditProfileActivity : AppCompatActivity() {
     private lateinit var ddFingerprint: MaterialAutoCompleteTextView
     private lateinit var tilAlpn: TextInputLayout
     private lateinit var etAlpn: TextInputEditText
+    private lateinit var swAllowInsecure: MaterialSwitch
+    private lateinit var tvAllowInsecureDesc: TextView
     private lateinit var tilPublicKey: TextInputLayout
     private lateinit var etPublicKey: TextInputEditText
     private lateinit var tilShortId: TextInputLayout
@@ -189,6 +191,8 @@ class EditProfileActivity : AppCompatActivity() {
         ddFingerprint = findViewById(R.id.ddFingerprint)
         tilAlpn = findViewById(R.id.tilAlpn)
         etAlpn = findViewById(R.id.etAlpn)
+        swAllowInsecure = findViewById(R.id.swAllowInsecure)
+        tvAllowInsecureDesc = findViewById(R.id.tvAllowInsecureDesc)
         tilPublicKey = findViewById(R.id.tilPublicKey)
         etPublicKey = findViewById(R.id.etPublicKey)
         tilShortId = findViewById(R.id.tilShortId)
@@ -234,6 +238,7 @@ class EditProfileActivity : AppCompatActivity() {
         etSshUdpgwPort.setText("7300")
         etSshPoolSize.setText("1")
         swSshEnhanced.isChecked = false
+        swAllowInsecure.isChecked = false
         swV2rayCustomPayload.isChecked = false
     }
 
@@ -275,6 +280,7 @@ class EditProfileActivity : AppCompatActivity() {
         etSni.setText(profile.sni)
         ddFingerprint.setText(profile.fingerprint.ifBlank { "chrome" }, false)
         etAlpn.setText(profile.alpn)
+        swAllowInsecure.isChecked = profile.allowInsecure
         etPublicKey.setText(profile.publicKey)
         etShortId.setText(profile.shortId)
         etSpiderX.setText(profile.spiderX.ifBlank { "/" })
@@ -311,6 +317,7 @@ class EditProfileActivity : AppCompatActivity() {
             etServiceName.setText(masked)
             etServiceName.isEnabled = false
             ddSecurity.isEnabled = false
+            swAllowInsecure.isEnabled = false
             etSni.setText(masked)
             etSni.isEnabled = false
             etPublicKey.setText(masked)
@@ -403,6 +410,8 @@ class EditProfileActivity : AppCompatActivity() {
             tilSni.visibility = if (needsSni) View.VISIBLE else View.GONE
             tilFingerprint.visibility = View.GONE
             tilAlpn.visibility = View.GONE
+            swAllowInsecure.visibility = View.GONE
+            tvAllowInsecureDesc.visibility = View.GONE
             tilPublicKey.visibility = View.GONE
             tilShortId.visibility = View.GONE
             tilSpiderX.visibility = View.GONE
@@ -444,6 +453,8 @@ class EditProfileActivity : AppCompatActivity() {
         tilSni.visibility = if (tlsLike) View.VISIBLE else View.GONE
         tilFingerprint.visibility = if (tlsLike) View.VISIBLE else View.GONE
         tilAlpn.visibility = if (security == Security.TLS) View.VISIBLE else View.GONE
+        swAllowInsecure.visibility = if (security == Security.TLS) View.VISIBLE else View.GONE
+        tvAllowInsecureDesc.visibility = if (security == Security.TLS) View.VISIBLE else View.GONE
 
         val reality = security == Security.REALITY
         tilPublicKey.visibility = if (reality) View.VISIBLE else View.GONE
@@ -553,6 +564,7 @@ class EditProfileActivity : AppCompatActivity() {
             sni = etSni.text?.toString()?.trim().orEmpty(),
             fingerprint = ddFingerprint.text.toString().ifBlank { "chrome" },
             alpn = etAlpn.text?.toString()?.trim().orEmpty(),
+            allowInsecure = if (rrLockPayload) false else swAllowInsecure.isChecked,
             publicKey = etPublicKey.text?.toString()?.trim().orEmpty(),
             shortId = etShortId.text?.toString()?.trim().orEmpty(),
             spiderX = etSpiderX.text?.toString()?.trim().orEmpty(),

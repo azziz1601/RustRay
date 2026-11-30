@@ -54,6 +54,13 @@ object ShareLinkParser {
         val sni = json.optString("sni").trim().ifBlank { if (security != Security.NONE) host else "" }
         val fp = json.optString("fp").trim().ifBlank { "chrome" }
         val alpn = json.optString("alpn").trim()
+        // v2rayNG VMess links carry this as a boolean, "1"/"0", or "true"/"false".
+        val allowInsecure = when (val raw = json.opt("allowInsecure")) {
+            is Boolean -> raw
+            is Number -> raw.toInt() != 0
+            is String -> raw.trim().lowercase() in listOf("1", "true", "yes")
+            else -> false
+        }
 
         return Profile(
             name = name,
@@ -67,6 +74,7 @@ object ShareLinkParser {
             sni = sni,
             fingerprint = fp,
             alpn = alpn,
+            allowInsecure = allowInsecure,
             network = network,
             path = path,
             host = host,
@@ -116,6 +124,8 @@ object ShareLinkParser {
         val flow = if (protocol == Protocol.VLESS) query["flow"].orEmpty().trim() else ""
         val fingerprint = query["fp"]?.trim()?.ifBlank { null } ?: "chrome"
         val alpn = query["alpn"].orEmpty().trim()
+        // v2rayNG style: allowInsecure=1 (also accepts true). Only honoured for TLS.
+        val allowInsecure = query["allowinsecure"]?.trim()?.lowercase() in listOf("1", "true", "yes")
         val publicKey = query["pbk"].orEmpty().trim()
         val shortId = query["sid"].orEmpty().trim()
         val spiderX = query["spx"]?.trim()?.ifBlank { null } ?: "/"
@@ -131,6 +141,7 @@ object ShareLinkParser {
             sni = sni,
             fingerprint = fingerprint,
             alpn = alpn,
+            allowInsecure = allowInsecure,
             publicKey = publicKey,
             shortId = shortId,
             spiderX = spiderX,

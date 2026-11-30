@@ -75,6 +75,8 @@
     <string name="hint_sni">SNI / nama server</string>
     <string name="hint_fingerprint">Fingerprint</string>
     <string name="hint_alpn">ALPN</string>
+    <string name="allow_insecure">Izinkan TLS tidak aman</string>
+    <string name="allow_insecure_desc">Lewati verifikasi sertifikat TLS, seperti di v2rayNG. Hanya gunakan untuk server yang kamu percaya.</string>
     <string name="hint_public_key">Public key</string>
     <string name="hint_short_id">Short ID</string>
     <string name="hint_spider_x">SpiderX</string>

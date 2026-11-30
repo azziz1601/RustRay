@@ -144,6 +144,7 @@ object ConfigBuilder {
             var sni = profile.sni
             var fingerprint = profile.fingerprint
             var alpn = profile.alpn
+            var allowInsecure = profile.allowInsecure
             var publicKey = profile.publicKey
             var shortId = profile.shortId
             var spiderX = profile.spiderX
@@ -154,6 +155,7 @@ object ConfigBuilder {
                     if (tls != null) {
                         sni = tls.optString("serverName").ifBlank { sni }
                         fingerprint = tls.optString("fingerprint").ifBlank { fingerprint }
+                        allowInsecure = tls.optBoolean("allowInsecure", allowInsecure)
                         val alpnArr = tls.optJSONArray("alpn")
                         if (alpnArr != null && alpnArr.length() > 0) {
                             alpn = (0 until alpnArr.length())
@@ -189,6 +191,7 @@ object ConfigBuilder {
                 sni = sni,
                 fingerprint = fingerprint,
                 alpn = alpn,
+                allowInsecure = allowInsecure,
                 publicKey = publicKey,
                 shortId = shortId,
                 spiderX = spiderX,
@@ -460,6 +463,7 @@ object ConfigBuilder {
                 val tls = JSONObject()
                     .put("serverName", profile.sni.ifBlank { profile.server })
                 if (profile.fingerprint.isNotBlank()) tls.put("fingerprint", profile.fingerprint)
+                if (profile.allowInsecure) tls.put("allowInsecure", true)
                 val alpn = profile.alpn.split(',').map { it.trim() }.filter { it.isNotEmpty() }
                 if (alpn.isNotEmpty()) tls.put("alpn", JSONArray(alpn))
                 stream.put("security", "tls").put("tlsSettings", tls)
