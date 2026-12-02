@@ -61,7 +61,7 @@
     <string name="hint_alter_id">Alter ID</string>
     <string name="hint_ssh_mode">Mode SSH</string>
     <string name="hint_ssh_proxy">Remote Proxy</string>
-    <string name="helper_ssh_proxy">Format host:port atau host:port@user:pass</string>
+    <string name="helper_ssh_proxy">Format host:port (pisahkan koma untuk multi-bug failover)</string>
     <string name="hint_ssh_payload">Payload HTTP</string>
     <string name="hint_ssh_udpgw_port">Port UDPGW</string>
     <string name="hint_ssh_pool_size">Koneksi Paralel</string>
@@ -85,7 +85,7 @@
     <string name="err_password_required">Kata sandi wajib diisi</string>
     <string name="err_uuid_required">UUID wajib diisi</string>
     <string name="err_udpgw_range">Port UDPGW harus antara 1–65535</string>
-    <string name="err_pool_range">Koneksi paralel harus antara 1–4</string>
+    <string name="err_pool_range">Koneksi paralel harus antara 1–8</string>
     <string name="err_alter_id_range">Alter ID harus antara 0–65535</string>
     <string name="err_vision_req">Vision membutuhkan TCP dengan TLS atau REALITY</string>
     <string name="err_reality_net">REALITY tidak didukung pada %1$s</string>
@@ -197,4 +197,12 @@
     <string name="tab_all">Semua</string>
     <string name="tab_v2ray">V2Ray</string>
     <string name="tab_ssh">SSH</string>
+    <string name="sw_ssh_pool_prewarm">Pre-warm Pool SSH Paralel</string>
+    <string name="sw_ssh_pool_prewarm_desc">Menyiapkan slot SSH paralel cadangan di latar belakang saat konek agar browsing langsung cepat tanpa menunggu handshake.</string>
+    <string name="sw_tls_fragment">Fragmentasi TLS (Anti-DPI)</string>
+    <string name="sw_tls_fragment_desc">Memecah paket awal TLS ClientHello menjadi segmen kecil untuk mengurangi pembatasan DPI operator (SSL/WSS &amp; V2Ray payload).</string>
+    <string name="hint_tls_fragment_size">Ukuran Potongan (byte)</string>
+    <string name="hint_tls_fragment_count">Jumlah Potongan Awal</string>
+    <string name="toast_tls_frag_size_range">Ukuran fragmentasi TLS harus antara %1$d–%2$d byte</string>
+    <string name="toast_tls_frag_count_range">Jumlah potongan TLS harus antara %1$d–%2$d</string>
 </resources>

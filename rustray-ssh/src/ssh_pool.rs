@@ -10,7 +10,7 @@ use russh::{cipher, compression, Channel, Preferred};
 use tokio::sync::Mutex;
 
 use crate::config::SshBridgeConfig;
-use crate::transport::{open_transport, SocketProtector};
+use crate::transport::{open_transport_for_slot, SocketProtector};
 
 pub struct ClientHandler;
 
@@ -53,9 +53,18 @@ impl SshPool {
         self.cfg.enhanced
     }
 
-    /// Connects the primary SSH slot eagerly so handshake/auth errors surface immediately on start.
-    pub async fn warmup(&self) -> io::Result<()> {
-        let _ = self.get_or_connect_slot(&self.tcp_slots[0]).await?;
+    pub async fn warmup(self: &Arc<Self>) -> io::Result<()> {
+        let _ = self.get_or_connect_slot(&self.tcp_slots[0], 0).await?;
+        if self.cfg.pool_prewarm {
+            for idx in 1..self.tcp_slots.len() {
+                let pool_c = Arc::clone(self);
+                tokio::spawn(async move {
+                    if let Err(err) = pool_c.get_or_connect_slot(&pool_c.tcp_slots[idx], idx).await {
+                        log::warn!("SSH background pre-warm slot {idx} skipped: {err}");
+                    }
+                });
+            }
+        }
         Ok(())
     }
 
@@ -64,12 +73,12 @@ impl SshPool {
         let slot = &self.tcp_slots[idx];
 
         for attempt in 0..2 {
-            let handle = match self.get_or_connect_slot(slot).await {
+            let handle = match self.get_or_connect_slot(slot, idx).await {
                 Ok(h) => h,
                 Err(err) if idx != 0 => {
                     // Fallback to primary slot if secondary SSH session is rejected (e.g. single-login server)
                     log::warn!("SSH secondary slot {idx} failed ({err}), falling back to slot 0");
-                    self.get_or_connect_slot(&self.tcp_slots[0]).await?
+                    self.get_or_connect_slot(&self.tcp_slots[0], 0).await?
                 }
                 Err(err) => return Err(err),
             };
@@ -107,11 +116,11 @@ impl SshPool {
         };
 
         for attempt in 0..2 {
-            let handle = match self.get_or_connect_slot(primary_slot).await {
+            let handle = match self.get_or_connect_slot(primary_slot, if use_dedicated { self.tcp_slots.len() } else { 0 }).await {
                 Ok(h) => h,
                 Err(err) if use_dedicated => {
                     log::warn!("Dedicated UDPGW SSH session failed ({err}), falling back to primary session");
-                    self.get_or_connect_slot(&self.tcp_slots[0]).await?
+                    self.get_or_connect_slot(&self.tcp_slots[0], 0).await?
                 }
                 Err(err) => return Err(err),
             };
@@ -148,6 +157,7 @@ impl SshPool {
     async fn get_or_connect_slot(
         &self,
         slot: &Mutex<Option<Arc<Handle<ClientHandler>>>>,
+        slot_idx: usize,
     ) -> io::Result<Arc<Handle<ClientHandler>>> {
         let mut guard = slot.lock().await;
         if let Some(existing) = guard.as_ref() {
@@ -155,13 +165,13 @@ impl SshPool {
                 return Ok(Arc::clone(existing));
             }
         }
-        let fresh = Arc::new(self.connect_session().await?);
+        let fresh = Arc::new(self.connect_session(slot_idx).await?);
         *guard = Some(Arc::clone(&fresh));
         Ok(fresh)
     }
 
-    async fn connect_session(&self) -> io::Result<Handle<ClientHandler>> {
-        let stream = open_transport(&self.cfg, &self.protector).await?;
+    async fn connect_session(&self, slot_idx: usize) -> io::Result<Handle<ClientHandler>> {
+        let stream = open_transport_for_slot(&self.cfg, slot_idx, &self.protector).await?;
 
         let mut preferred = Preferred::default();
         preferred.cipher = Cow::Borrowed(&[

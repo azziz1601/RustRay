@@ -28,6 +28,14 @@ pub struct SshBridgeConfig {
     pub udp_mtu: usize,
     #[serde(default)]
     pub enhanced: bool,
+    #[serde(default = "default_pool_prewarm")]
+    pub pool_prewarm: bool,
+    #[serde(default)]
+    pub tls_fragment_enabled: bool,
+    #[serde(default = "default_tls_fragment_size")]
+    pub tls_fragment_size: usize,
+    #[serde(default = "default_tls_fragment_count")]
+    pub tls_fragment_count: u8,
     #[serde(default)]
     pub rr_blob_base64: String,
 }
@@ -52,6 +60,18 @@ fn default_udp_mtu() -> usize {
     1480
 }
 
+fn default_pool_prewarm() -> bool {
+    true
+}
+
+fn default_tls_fragment_size() -> usize {
+    40
+}
+
+fn default_tls_fragment_count() -> u8 {
+    6
+}
+
 #[derive(Debug, Clone)]
 pub struct ParsedProxy {
     pub host: String,
@@ -61,7 +81,7 @@ pub struct ParsedProxy {
 
 impl SshBridgeConfig {
     pub fn effective_pool_size(&self) -> usize {
-        let base = self.pool_size.clamp(1, 4);
+        let base = self.pool_size.clamp(1, 8);
         if self.enhanced && base < 2 { 2 } else { base }
     }
 
@@ -85,37 +105,68 @@ impl SshBridgeConfig {
         }
     }
 
+    pub fn effective_tls_fragment(&self) -> Option<(usize, u8)> {
+        if !self.tls_fragment_enabled {
+            return None;
+        }
+        Some((self.tls_fragment_size.clamp(10, 256), self.tls_fragment_count.clamp(1, 20)))
+    }
+
     pub fn parsed_proxy(&self) -> Option<ParsedProxy> {
+        self.parsed_proxies().into_iter().next()
+    }
+
+    pub fn parsed_proxies(&self) -> Vec<ParsedProxy> {
         let raw = self.proxy.trim();
         if raw.is_empty() {
-            return None;
+            return Vec::new();
         }
-        let cleaned = raw
-            .strip_prefix("http://")
-            .or_else(|| raw.strip_prefix("https://"))
-            .unwrap_or(raw);
-
         let default_port = if self.transport_mode.contains("ssl") { 443 } else { 80 };
-
-        let (host_part, auth) = if let Some((left, right)) = cleaned.split_once('@') {
-            // HTTP Custom style: host:port@user:pass (left ends with numeric port)
-            // Standard URL style: user:pass@host:port (right ends with numeric port)
-            let left_is_host_port = parse_host_port(left, default_port).1;
-            let right_is_host_port = parse_host_port(right, default_port).1;
-            if left_is_host_port && !right_is_host_port {
-                (left, Some(right.to_string()))
-            } else {
-                (right, Some(left.to_string()))
+        let mut out = Vec::new();
+        for token in raw.split(|c| c == ',' || c == ';' || c == '\n') {
+            let item = token.trim();
+            if item.is_empty() {
+                continue;
             }
-        } else {
-            (cleaned, None)
-        };
-
-        let ((host, port), _) = parse_host_port(host_part, default_port);
-        if host.is_empty() {
-            return None;
+            let cleaned = item
+                .strip_prefix("http://")
+                .or_else(|| item.strip_prefix("https://"))
+                .unwrap_or(item);
+            let (host_part, auth) = if let Some((left, right)) = cleaned.split_once('@') {
+                let left_is_host_port = parse_host_port(left, default_port).1;
+                let right_is_host_port = parse_host_port(right, default_port).1;
+                if left_is_host_port && !right_is_host_port {
+                    (left, Some(right.to_string()))
+                } else {
+                    (right, Some(left.to_string()))
+                }
+            } else {
+                (cleaned, None)
+            };
+            let ((host, port), _) = parse_host_port(host_part, default_port);
+            if !host.is_empty() {
+                out.push(ParsedProxy { host, port, auth });
+            }
         }
-        Some(ParsedProxy { host, port, auth })
+        out
+    }
+
+    pub fn dial_hosts(&self) -> Vec<(String, u16)> {
+        let mut out = Vec::new();
+        for token in self.host.split(|c| c == ',' || c == ';' || c == '\n') {
+            let item = token.trim();
+            if item.is_empty() {
+                continue;
+            }
+            let ((h, p), _) = parse_host_port(item, self.port);
+            if !h.is_empty() {
+                out.push((h, p));
+            }
+        }
+        if out.is_empty() && !self.host.trim().is_empty() {
+            out.push((self.host.trim().to_string(), self.port));
+        }
+        out
     }
 }
 

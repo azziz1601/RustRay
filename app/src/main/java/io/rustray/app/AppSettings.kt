@@ -85,6 +85,10 @@ data class AppSettings(
     val networkRebind: Boolean = true,
     val bindUnderlyingNetwork: Boolean = true,
     val notificationTraffic: Boolean = true,
+    val sshPoolPrewarm: Boolean = true,
+    val tlsFragmentEnabled: Boolean = false,
+    val tlsFragmentSize: Int = DEFAULT_TLS_FRAGMENT_SIZE,
+    val tlsFragmentCount: Int = DEFAULT_TLS_FRAGMENT_COUNT,
     val shizukuAutoCaptivePortal: Boolean = false,
     val sniffingEnabled: Boolean = true,
     val sniffingMetadataOnly: Boolean = false,
@@ -107,6 +111,12 @@ data class AppSettings(
     companion object {
         const val DEFAULT_DNS_SERVERS = "1.1.1.1, 8.8.8.8"
         const val GAMING_MTU = 1380
+        const val DEFAULT_TLS_FRAGMENT_SIZE = 40
+        const val MIN_TLS_FRAGMENT_SIZE = 10
+        const val MAX_TLS_FRAGMENT_SIZE = 256
+        const val DEFAULT_TLS_FRAGMENT_COUNT = 6
+        const val MIN_TLS_FRAGMENT_COUNT = 1
+        const val MAX_TLS_FRAGMENT_COUNT = 20
         val QUERY_STRATEGIES = listOf("UseIPv4", "UseIP", "UseIPv6")
 
         fun gamingPreset(
@@ -199,6 +209,12 @@ class SettingsStore(context: Context) {
                 networkRebind = json.optBoolean(KEY_NETWORK_REBIND, true),
                 bindUnderlyingNetwork = json.optBoolean(KEY_BIND_UNDERLYING, true),
                 notificationTraffic = json.optBoolean(KEY_NOTIF_TRAFFIC, true),
+                sshPoolPrewarm = json.optBoolean(KEY_SSH_POOL_PREWARM, true),
+                tlsFragmentEnabled = json.optBoolean(KEY_TLS_FRAGMENT_ENABLED, false),
+                tlsFragmentSize = json.optInt(KEY_TLS_FRAGMENT_SIZE, AppSettings.DEFAULT_TLS_FRAGMENT_SIZE)
+                    .coerceIn(AppSettings.MIN_TLS_FRAGMENT_SIZE, AppSettings.MAX_TLS_FRAGMENT_SIZE),
+                tlsFragmentCount = json.optInt(KEY_TLS_FRAGMENT_COUNT, AppSettings.DEFAULT_TLS_FRAGMENT_COUNT)
+                    .coerceIn(AppSettings.MIN_TLS_FRAGMENT_COUNT, AppSettings.MAX_TLS_FRAGMENT_COUNT),
                 shizukuAutoCaptivePortal = json.optBoolean(KEY_SHIZUKU_AUTO_CAPTIVE, false),
                 sniffingEnabled = json.optBoolean(KEY_SNIFFING_ENABLED, true),
                 sniffingMetadataOnly = json.optBoolean(KEY_SNIFFING_METADATA_ONLY, false),
@@ -229,6 +245,10 @@ class SettingsStore(context: Context) {
                 .put(KEY_NETWORK_REBIND, settings.networkRebind)
                 .put(KEY_BIND_UNDERLYING, settings.bindUnderlyingNetwork)
                 .put(KEY_NOTIF_TRAFFIC, settings.notificationTraffic)
+                .put(KEY_SSH_POOL_PREWARM, settings.sshPoolPrewarm)
+                .put(KEY_TLS_FRAGMENT_ENABLED, settings.tlsFragmentEnabled)
+                .put(KEY_TLS_FRAGMENT_SIZE, settings.tlsFragmentSize.coerceIn(AppSettings.MIN_TLS_FRAGMENT_SIZE, AppSettings.MAX_TLS_FRAGMENT_SIZE))
+                .put(KEY_TLS_FRAGMENT_COUNT, settings.tlsFragmentCount.coerceIn(AppSettings.MIN_TLS_FRAGMENT_COUNT, AppSettings.MAX_TLS_FRAGMENT_COUNT))
                 .put(KEY_SHIZUKU_AUTO_CAPTIVE, settings.shizukuAutoCaptivePortal)
                 .put(KEY_SNIFFING_ENABLED, settings.sniffingEnabled)
                 .put(KEY_SNIFFING_METADATA_ONLY, settings.sniffingMetadataOnly)
@@ -256,6 +276,10 @@ class SettingsStore(context: Context) {
         private const val KEY_NETWORK_REBIND = "network_rebind"
         private const val KEY_BIND_UNDERLYING = "bind_underlying_network"
         private const val KEY_NOTIF_TRAFFIC = "notification_traffic"
+        private const val KEY_SSH_POOL_PREWARM = "ssh_pool_prewarm"
+        private const val KEY_TLS_FRAGMENT_ENABLED = "tls_fragment_enabled"
+        private const val KEY_TLS_FRAGMENT_SIZE = "tls_fragment_size"
+        private const val KEY_TLS_FRAGMENT_COUNT = "tls_fragment_count"
         private const val KEY_SHIZUKU_AUTO_CAPTIVE = "shizuku_auto_captive"
         private const val KEY_SNIFFING_ENABLED = "sniffing_enabled"
         private const val KEY_SNIFFING_METADATA_ONLY = "sniffing_metadata_only"

@@ -143,56 +143,124 @@ impl ServerCertVerifier for NoCertVerify {
     }
 }
 
-pub async fn open_transport(
+struct FragmentedTcpStream {
+    inner: TcpStream,
+    chunk_size: usize,
+    remaining_chunks: u8,
+}
+
+impl FragmentedTcpStream {
+    fn new(inner: TcpStream, fragment: Option<(usize, u8)>) -> Self {
+        match fragment {
+            Some((size, count)) => Self {
+                inner,
+                chunk_size: size.clamp(10, 256),
+                remaining_chunks: count.clamp(1, 20),
+            },
+            None => Self { inner, chunk_size: 0, remaining_chunks: 0 },
+        }
+    }
+}
+
+impl AsyncRead for FragmentedTcpStream {
+    fn poll_read(mut self: Pin<&mut Self>, cx: &mut Context<'_>, buf: &mut ReadBuf<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.inner).poll_read(cx, buf)
+    }
+}
+
+impl AsyncWrite for FragmentedTcpStream {
+    fn poll_write(mut self: Pin<&mut Self>, cx: &mut Context<'_>, buf: &[u8]) -> Poll<io::Result<usize>> {
+        if self.remaining_chunks > 0 && self.chunk_size > 0 && buf.len() > self.chunk_size {
+            let chunk_len = self.chunk_size.min(buf.len());
+            let res = Pin::new(&mut self.inner).poll_write(cx, &buf[..chunk_len]);
+            if matches!(res, Poll::Ready(Ok(n)) if n > 0) {
+                self.remaining_chunks -= 1;
+            }
+            return res;
+        }
+        self.remaining_chunks = 0;
+        Pin::new(&mut self.inner).poll_write(cx, buf)
+    }
+
+    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.inner).poll_flush(cx)
+    }
+
+    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.inner).poll_shutdown(cx)
+    }
+}
+
+pub async fn open_transport(cfg: &SshBridgeConfig, protector: &SocketProtector) -> io::Result<BoxedStream> {
+    open_transport_for_slot(cfg, 0, protector).await
+}
+
+pub async fn open_transport_for_slot(
     cfg: &SshBridgeConfig,
+    slot_idx: usize,
     protector: &SocketProtector,
 ) -> io::Result<BoxedStream> {
     let mode = cfg.transport_mode.trim().to_ascii_lowercase();
-    let proxy = cfg.parsed_proxy();
+    let proxies = cfg.parsed_proxies();
 
-    if mode == "proxy" && proxy.is_none() {
+    if mode == "proxy" && proxies.is_empty() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             "Remote proxy (host:port) is required for SSH + Payload + Proxy mode",
         ));
     }
 
-    let (dial_host, dial_port) = match (&mode[..], &proxy) {
-        ("direct" | "", _) => (cfg.host.as_str(), cfg.port),
-        (_, Some(p)) => (p.host.as_str(), p.port),
-        (_, None) => (cfg.host.as_str(), cfg.port),
+    let mut targets: Vec<(String, u16, Option<ParsedProxy>)> = match mode.as_str() {
+        "direct" | "" => cfg.dial_hosts().into_iter().map(|(h, p)| (h, p, None)).collect(),
+        _ if !proxies.is_empty() => proxies.into_iter().map(|p| (p.host.clone(), p.port, Some(p))).collect(),
+        _ => cfg.dial_hosts().into_iter().map(|(h, p)| (h, p, None)).collect(),
     };
+    if targets.is_empty() {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "No target host or bug endpoint configured"));
+    }
 
+    let len = targets.len();
+    targets.rotate_left(slot_idx % len);
+
+    let mut last_err: Option<io::Error> = None;
+    for (dial_host, dial_port, proxy_opt) in targets {
+        match open_single_target(&mode, &dial_host, dial_port, proxy_opt.as_ref(), cfg, protector).await {
+            Ok(stream) => return Ok(stream),
+            Err(err) if err.kind() == io::ErrorKind::PermissionDenied => return Err(err),
+            Err(err) => {
+                log::warn!("Transport target {dial_host}:{dial_port} failed ({err}); trying next target");
+                last_err = Some(err);
+            }
+        }
+    }
+    Err(last_err.unwrap_or_else(|| io::Error::new(io::ErrorKind::TimedOut, "All configured bug/server targets failed")))
+}
+
+async fn open_single_target(
+    mode: &str,
+    dial_host: &str,
+    dial_port: u16,
+    proxy: Option<&ParsedProxy>,
+    cfg: &SshBridgeConfig,
+    protector: &SocketProtector,
+) -> io::Result<BoxedStream> {
     let tcp = connect_protected_tcp(dial_host, dial_port, cfg.enhanced, protector).await?;
+    let tls_fragment = cfg.effective_tls_fragment();
 
-    match mode.as_str() {
+    match mode {
         "direct" | "" => Ok(Box::new(tcp)),
-        "payload" | "proxy" | "v2ray_payload" => {
-            let stream: BoxedStream = Box::new(tcp);
-            send_http_payload(stream, cfg, proxy.as_ref()).await
-        }
-        "ws" => {
-            let stream: BoxedStream = Box::new(tcp);
-            send_ws_upgrade(stream, cfg, proxy.as_ref()).await
-        }
-        "ssl" => {
-            let tls = wrap_tls(tcp, &cfg.effective_sni()).await?;
-            Ok(Box::new(tls))
-        }
+        "payload" | "proxy" | "v2ray_payload" => send_http_payload(Box::new(tcp), cfg, proxy).await,
+        "ws" => send_ws_upgrade(Box::new(tcp), cfg, proxy).await,
+        "ssl" => Ok(Box::new(wrap_tls(tcp, &cfg.effective_sni(), tls_fragment).await?)),
         "ssl_payload" | "v2ray_ssl_payload" => {
-            let tls = wrap_tls(tcp, &cfg.effective_sni()).await?;
-            let stream: BoxedStream = Box::new(tls);
-            send_http_payload(stream, cfg, proxy.as_ref()).await
+            let tls = wrap_tls(tcp, &cfg.effective_sni(), tls_fragment).await?;
+            send_http_payload(Box::new(tls), cfg, proxy).await
         }
         "ssl_ws" => {
-            let tls = wrap_tls(tcp, &cfg.effective_sni()).await?;
-            let stream: BoxedStream = Box::new(tls);
-            send_ws_upgrade(stream, cfg, proxy.as_ref()).await
+            let tls = wrap_tls(tcp, &cfg.effective_sni(), tls_fragment).await?;
+            send_ws_upgrade(Box::new(tls), cfg, proxy).await
         }
-        other => Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            format!("unsupported ssh transport mode: {other}"),
-        )),
+        other => Err(io::Error::new(io::ErrorKind::InvalidInput, format!("unsupported ssh transport mode: {other}"))),
     }
 }
 
@@ -327,7 +395,8 @@ fn libc_einprogress() -> i32 {
 async fn wrap_tls(
     tcp: TcpStream,
     sni: &str,
-) -> io::Result<tokio_rustls::client::TlsStream<TcpStream>> {
+    fragment: Option<(usize, u8)>,
+) -> io::Result<tokio_rustls::client::TlsStream<FragmentedTcpStream>> {
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let tls_cfg = ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
@@ -340,7 +409,8 @@ async fn wrap_tls(
         .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, format!("invalid SNI: {sni}")))?;
 
     let connector = TlsConnector::from(Arc::new(tls_cfg));
-    timeout(HANDSHAKE_TIMEOUT, connector.connect(server_name, tcp))
+    let stream = FragmentedTcpStream::new(tcp, fragment);
+    timeout(HANDSHAKE_TIMEOUT, connector.connect(server_name, stream))
         .await
         .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "TLS handshake timed out"))?
 }

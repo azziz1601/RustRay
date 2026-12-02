@@ -509,7 +509,7 @@ class EditProfileActivity : AppCompatActivity() {
                 showError(tilSshUdpgwPort, getString(R.string.err_udpgw_range))
                 valid = false
             }
-            if (poolSize !in 1..4) {
+            if (poolSize !in 1..8) {
                 showError(tilSshPoolSize, getString(R.string.err_pool_range))
                 valid = false
             }

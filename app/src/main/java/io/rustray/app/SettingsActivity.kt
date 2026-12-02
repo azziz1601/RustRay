@@ -37,6 +37,11 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var swRebind: MaterialSwitch
     private lateinit var swBindUnderlying: MaterialSwitch
     private lateinit var swNotifTraffic: MaterialSwitch
+    private lateinit var swSshPoolPrewarm: MaterialSwitch
+    private lateinit var swTlsFragment: MaterialSwitch
+    private lateinit var layoutTlsFragmentOpts: View
+    private lateinit var etTlsFragmentSize: TextInputEditText
+    private lateinit var etTlsFragmentCount: TextInputEditText
     private lateinit var swSniffing: MaterialSwitch
     private lateinit var swSniffingMetadata: MaterialSwitch
     private lateinit var swFakeIp: MaterialSwitch
@@ -121,6 +126,9 @@ class SettingsActivity : AppCompatActivity() {
             )
             Toast.makeText(this, getString(R.string.toast_preset_default), Toast.LENGTH_SHORT).show()
         }
+        swTlsFragment.setOnCheckedChangeListener { _, checked ->
+            layoutTlsFragmentOpts.visibility = if (checked) View.VISIBLE else View.GONE
+        }
         swSniffing.setOnCheckedChangeListener { _, checked ->
             swSniffingMetadata.visibility = if (checked) View.VISIBLE else View.GONE
             if (!checked) swSniffingMetadata.isChecked = false
@@ -163,6 +171,11 @@ class SettingsActivity : AppCompatActivity() {
         swRebind = findViewById(R.id.swRebind)
         swBindUnderlying = findViewById(R.id.swBindUnderlying)
         swNotifTraffic = findViewById(R.id.swNotifTraffic)
+        swSshPoolPrewarm = findViewById(R.id.swSshPoolPrewarm)
+        swTlsFragment = findViewById(R.id.swTlsFragment)
+        layoutTlsFragmentOpts = findViewById(R.id.layoutTlsFragmentOpts)
+        etTlsFragmentSize = findViewById(R.id.etTlsFragmentSize)
+        etTlsFragmentCount = findViewById(R.id.etTlsFragmentCount)
         swSniffing = findViewById(R.id.swSniffing)
         swSniffingMetadata = findViewById(R.id.swSniffingMetadata)
         swFakeIp = findViewById(R.id.swFakeIp)
@@ -274,6 +287,11 @@ class SettingsActivity : AppCompatActivity() {
         swRebind.isChecked = settings.networkRebind
         swBindUnderlying.isChecked = settings.bindUnderlyingNetwork
         swNotifTraffic.isChecked = settings.notificationTraffic
+        swSshPoolPrewarm.isChecked = settings.sshPoolPrewarm
+        swTlsFragment.isChecked = settings.tlsFragmentEnabled
+        layoutTlsFragmentOpts.visibility = if (settings.tlsFragmentEnabled) View.VISIBLE else View.GONE
+        etTlsFragmentSize.setText(settings.tlsFragmentSize.toString())
+        etTlsFragmentCount.setText(settings.tlsFragmentCount.toString())
         swShizukuAuto.isChecked = settings.shizukuAutoCaptivePortal
         swSniffing.isChecked = settings.sniffingEnabled
         swSniffingMetadata.visibility = if (settings.sniffingEnabled) View.VISIBLE else View.GONE
@@ -364,6 +382,28 @@ class SettingsActivity : AppCompatActivity() {
             return
         }
 
+        val fragEnabled = swTlsFragment.isChecked
+        val fragSize = etTlsFragmentSize.text?.toString()?.trim()?.toIntOrNull()
+            ?: AppSettings.DEFAULT_TLS_FRAGMENT_SIZE
+        val fragCount = etTlsFragmentCount.text?.toString()?.trim()?.toIntOrNull()
+            ?: AppSettings.DEFAULT_TLS_FRAGMENT_COUNT
+        if (fragEnabled && fragSize !in AppSettings.MIN_TLS_FRAGMENT_SIZE..AppSettings.MAX_TLS_FRAGMENT_SIZE) {
+            Toast.makeText(
+                this,
+                getString(R.string.toast_tls_frag_size_range, AppSettings.MIN_TLS_FRAGMENT_SIZE, AppSettings.MAX_TLS_FRAGMENT_SIZE),
+                Toast.LENGTH_SHORT,
+            ).show()
+            return
+        }
+        if (fragEnabled && fragCount !in AppSettings.MIN_TLS_FRAGMENT_COUNT..AppSettings.MAX_TLS_FRAGMENT_COUNT) {
+            Toast.makeText(
+                this,
+                getString(R.string.toast_tls_frag_count_range, AppSettings.MIN_TLS_FRAGMENT_COUNT, AppSettings.MAX_TLS_FRAGMENT_COUNT),
+                Toast.LENGTH_SHORT,
+            ).show()
+            return
+        }
+
         val dnsRaw = etDnsServers.text?.toString()?.trim().orEmpty()
         val fakeIp = swFakeIp.isChecked
         if (!fakeIp && dnsRaw.isBlank()) {
@@ -381,6 +421,10 @@ class SettingsActivity : AppCompatActivity() {
             networkRebind = swRebind.isChecked,
             bindUnderlyingNetwork = swBindUnderlying.isChecked,
             notificationTraffic = swNotifTraffic.isChecked,
+            sshPoolPrewarm = swSshPoolPrewarm.isChecked,
+            tlsFragmentEnabled = fragEnabled,
+            tlsFragmentSize = fragSize.coerceIn(AppSettings.MIN_TLS_FRAGMENT_SIZE, AppSettings.MAX_TLS_FRAGMENT_SIZE),
+            tlsFragmentCount = fragCount.coerceIn(AppSettings.MIN_TLS_FRAGMENT_COUNT, AppSettings.MAX_TLS_FRAGMENT_COUNT),
             shizukuAutoCaptivePortal = swShizukuAuto.isChecked,
             sniffingEnabled = swSniffing.isChecked,
             sniffingMetadataOnly = swSniffing.isChecked && swSniffingMetadata.isChecked,

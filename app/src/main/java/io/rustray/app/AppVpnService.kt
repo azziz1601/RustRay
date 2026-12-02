@@ -195,7 +195,7 @@ class AppVpnService : XrayVpnService() {
         if (resolved.network == io.rustray.app.Network.HTTPUPGRADE && resolved.v2rayCustomPayload) {
             Thread({
                 val bridgePort = try {
-                    RustSshBridge.startPayloadBridge(resolved, this)
+                    RustSshBridge.startPayloadBridge(resolved, settings, this)
                 } catch (error: Throwable) {
                     if (connectGeneration.get() != attemptGen) {
                         return@Thread

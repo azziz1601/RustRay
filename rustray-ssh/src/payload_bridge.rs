@@ -1,13 +1,13 @@
 use std::io;
 use std::net::SocketAddr;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::watch;
 
 use crate::config::SshBridgeConfig;
-use crate::transport::{open_transport, SocketProtector};
+use crate::transport::{open_transport_for_slot, SocketProtector};
 
 pub struct PayloadBridgeStats {
     pub opened: AtomicU64,
@@ -58,6 +58,7 @@ pub async fn start_payload_bridge(
     let listener = TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], 0))).await?;
     let port = listener.local_addr()?.port();
 
+    let rr = Arc::new(AtomicUsize::new(0));
     tokio::spawn(async move {
         loop {
             tokio::select! {
@@ -68,8 +69,9 @@ pub async fn start_payload_bridge(
                     let cfg_c = Arc::clone(&cfg);
                     let prot_c = Arc::clone(&protector);
                     let stats_c = Arc::clone(&stats);
+                    let slot_idx = rr.fetch_add(1, Ordering::Relaxed);
                     tokio::spawn(async move {
-                        handle_bridge_conn(local, cfg_c, prot_c, stats_c).await;
+                        handle_bridge_conn(local, cfg_c, prot_c, stats_c, slot_idx).await;
                     });
                 }
             }
@@ -84,8 +86,9 @@ async fn handle_bridge_conn(
     cfg: Arc<SshBridgeConfig>,
     protector: SocketProtector,
     stats: Arc<PayloadBridgeStats>,
+    slot_idx: usize,
 ) {
-    let mut remote = match open_transport(&cfg, &protector).await {
+    let mut remote = match open_transport_for_slot(&cfg, slot_idx, &protector).await {
         Ok(stream) => {
             stats.opened.fetch_add(1, Ordering::Relaxed);
             stream

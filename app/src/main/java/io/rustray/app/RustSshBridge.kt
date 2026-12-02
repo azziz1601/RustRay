@@ -45,6 +45,10 @@ object RustSshBridge {
             .put("poolSize", profile.sshPoolSize)
             .put("udpMtu", settings.tunMtu)
             .put("enhanced", profile.sshEnhanced)
+            .put("poolPrewarm", settings.sshPoolPrewarm)
+            .put("tlsFragmentEnabled", settings.tlsFragmentEnabled)
+            .put("tlsFragmentSize", settings.tlsFragmentSize)
+            .put("tlsFragmentCount", settings.tlsFragmentCount)
             .put("rrBlobBase64", profile.rrBlobBase64)
             .toString()
 
@@ -53,7 +57,7 @@ object RustSshBridge {
         return port
     }
 
-    fun startPayloadBridge(profile: Profile, vpnService: AppVpnService): Int {
+    fun startPayloadBridge(profile: Profile, settings: AppSettings, vpnService: AppVpnService): Int {
         ensureLoaded()
         val transportMode = if (profile.security == Security.TLS) "v2ray_ssl_payload" else "v2ray_payload"
         val payload = JSONObject()
@@ -68,6 +72,9 @@ object RustSshBridge {
             .put("wsHost", profile.host.ifBlank { profile.server })
             .put("wsPath", profile.path.ifBlank { "/" })
             .put("enhanced", false)
+            .put("tlsFragmentEnabled", settings.tlsFragmentEnabled)
+            .put("tlsFragmentSize", settings.tlsFragmentSize)
+            .put("tlsFragmentCount", settings.tlsFragmentCount)
             .toString()
 
         val port = nativeStartPayloadBridge(payload, vpnService)

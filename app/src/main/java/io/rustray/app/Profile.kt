@@ -164,7 +164,7 @@ data class Profile(
             sshPayload = json.optString("sshPayload"),
             sshProxy = json.optString("sshProxy"),
             sshUdpgwPort = json.optInt("sshUdpgwPort", 7300).coerceIn(1, 65535),
-            sshPoolSize = json.optInt("sshPoolSize", 1).coerceIn(1, 4),
+            sshPoolSize = json.optInt("sshPoolSize", 1).coerceIn(1, 8),
             sshEnhanced = json.optBoolean("sshEnhanced", false),
             v2rayCustomPayload = json.optBoolean("v2rayCustomPayload", false),
             importedConfig = json.optString("importedConfig")

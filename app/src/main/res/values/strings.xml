@@ -61,7 +61,7 @@
     <string name="hint_alter_id">Alter ID</string>
     <string name="hint_ssh_mode">SSH Mode</string>
     <string name="hint_ssh_proxy">Remote Proxy</string>
-    <string name="helper_ssh_proxy">Format host:port or host:port@user:pass</string>
+    <string name="helper_ssh_proxy">Format host:port (comma-separated for multi-bug failover)</string>
     <string name="hint_ssh_payload">HTTP Payload</string>
     <string name="hint_ssh_udpgw_port">UDPGW Port</string>
     <string name="hint_ssh_pool_size">Parallel Connections</string>
@@ -85,7 +85,7 @@
     <string name="err_password_required">Password is required</string>
     <string name="err_uuid_required">UUID is required</string>
     <string name="err_udpgw_range">UDPGW port must be 1–65535</string>
-    <string name="err_pool_range">Parallel connections must be 1–4</string>
+    <string name="err_pool_range">Parallel connections must be 1–8</string>
     <string name="err_alter_id_range">Alter ID must be 0–65535</string>
     <string name="err_vision_req">Vision requires TCP with TLS or REALITY</string>
     <string name="err_reality_net">REALITY cannot be used over %1$s</string>
@@ -197,4 +197,12 @@
     <string name="tab_all">All</string>
     <string name="tab_v2ray">V2Ray</string>
     <string name="tab_ssh">SSH</string>
+    <string name="sw_ssh_pool_prewarm">Pre-warm Parallel SSH Pool</string>
+    <string name="sw_ssh_pool_prewarm_desc">Connect secondary parallel SSH slots in the background immediately so browsing has no handshake stall.</string>
+    <string name="sw_tls_fragment">TLS Fragmentation (Anti-DPI)</string>
+    <string name="sw_tls_fragment_desc">Splits the initial TLS ClientHello into small TCP segments to reduce ISP DPI throttling (for SSL/WSS &amp; V2Ray payload).</string>
+    <string name="hint_tls_fragment_size">Chunk Size (bytes)</string>
+    <string name="hint_tls_fragment_count">Initial Chunks</string>
+    <string name="toast_tls_frag_size_range">TLS fragment size must be %1$d–%2$d bytes</string>
+    <string name="toast_tls_frag_count_range">TLS fragment count must be %1$d–%2$d</string>
 </resources>
