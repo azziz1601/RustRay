@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark Mode Palette (Signature RustRay / OpenCode near-black) -->
-    <color name="bg">#0B0F14</color>
-    <color name="surface">#141A21</color>
-    <color name="surface_2">#1C242E</color>
-    <color name="surface_3">#232E3A</color>
+    <!-- Dark Mode Palette (OpenCode pure-black + ZeBox card contrast) -->
+    <color name="bg">#000000</color>
+    <color name="surface">#121316</color>
+    <color name="surface_2">#1A1D24</color>
+    <color name="surface_3">#222630</color>
     <color name="primary">#3DDC97</color>
     <color name="on_primary">#04140D</color>
-    <color name="accent">#7AA2F7</color>
+    <color name="accent">#60A5FA</color>
     <color name="error">#FF6B6B</color>
     <color name="warning">#F5B74E</color>
-    <color name="text">#E6EDF3</color>
-    <color name="text_dim">#8B98A5</color>
-    <color name="outline">#2A3542</color>
+    <color name="text">#F3F4F6</color>
+    <color name="text_dim">#8E95A2</color>
+    <color name="outline">#232730</color>
     <color name="transparent">#00000000</color>
 
     <!-- Accent presets (Dark) -->
-    <color name="accent_opencode_primary">#3B82F6</color>
-    <color name="accent_opencode_on_primary">#061224</color>
+    <color name="accent_opencode_primary">#2196F3</color>
+    <color name="accent_opencode_on_primary">#FFFFFF</color>
     <color name="accent_opencode_secondary">#3DDC97</color>
     <color name="accent_amber_primary">#FF8700</color>
     <color name="accent_amber_on_primary">#1F1000</color>
-    <color name="accent_amber_secondary">#7AA2F7</color>
+    <color name="accent_amber_secondary">#60A5FA</color>
 </resources>

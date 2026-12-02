@@ -42,6 +42,7 @@ import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.tabs.TabLayout
 
 class MainActivity : AppCompatActivity() {
 
@@ -62,10 +63,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvDownTotal: TextView
     private lateinit var tvConnections: TextView
     private lateinit var btnConnect: MaterialButton
-    private lateinit var btnImport: MaterialButton
     private lateinit var recycler: RecyclerView
     private lateinit var tvEmpty: TextView
     private lateinit var fabAdd: FloatingActionButton
+    private lateinit var tabProtocols: TabLayout
+    private var activeTabFilter = 0
 
     private var selected: Profile? = null
     private var cachedProfiles: List<Profile> = emptyList()
@@ -159,7 +161,14 @@ class MainActivity : AppCompatActivity() {
 
         fabAdd.setOnClickListener { openEditor(null) }
         btnConnect.setOnClickListener { onConnectClicked() }
-        btnImport.setOnClickListener { showImportChooser() }
+        tabProtocols.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                activeTabFilter = tab.position
+                applyFilteredProfiles()
+            }
+            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+            override fun onTabReselected(tab: TabLayout.Tab) = Unit
+        })
     }
 
     private fun bindViews() {
@@ -177,10 +186,10 @@ class MainActivity : AppCompatActivity() {
         tvDownTotal = findViewById(R.id.tvDownTotal)
         tvConnections = findViewById(R.id.tvConnections)
         btnConnect = findViewById(R.id.btnConnect)
-        btnImport = findViewById(R.id.btnImport)
         recycler = findViewById(R.id.recyclerProfiles)
         tvEmpty = findViewById(R.id.tvEmpty)
         fabAdd = findViewById(R.id.fabAdd)
+        tabProtocols = findViewById(R.id.tabProtocols)
     }
 
     private fun applyInsets() {
@@ -239,10 +248,19 @@ class MainActivity : AppCompatActivity() {
             store.select(selectedId)
         }
         selected = profiles.firstOrNull { it.id == selectedId }
-        adapter.submit(profiles, selectedId)
-        tvEmpty.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
+        applyFilteredProfiles(selectedId)
         RustRayWidgetProvider.refreshAll(this)
         TileSync.requestUpdates(this)
+    }
+
+    private fun applyFilteredProfiles(selectedId: String? = selected?.id ?: store.selectedId()) {
+        val filtered = when (activeTabFilter) {
+            1 -> cachedProfiles.filter { it.protocol != Protocol.SSH }
+            2 -> cachedProfiles.filter { it.protocol == Protocol.SSH }
+            else -> cachedProfiles
+        }
+        adapter.submit(filtered, selectedId)
+        tvEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun selectProfile(profile: Profile) {
@@ -421,9 +439,9 @@ class MainActivity : AppCompatActivity() {
         btnConnect.backgroundTintList = ColorStateList.valueOf(
             if (active) ContextCompat.getColor(this, R.color.error) else ThemeHelper.colorPrimary(this),
         )
-        btnConnect.setTextColor(
-            if (active) ContextCompat.getColor(this, android.R.color.white) else ThemeHelper.colorOnPrimary(this),
-        )
+        val btnFg = if (active) ContextCompat.getColor(this, android.R.color.white) else ThemeHelper.colorOnPrimary(this)
+        btnConnect.setTextColor(btnFg)
+        btnConnect.iconTint = ColorStateList.valueOf(btnFg)
 
         if (phase != lastPhase) {
             if (running) {

@@ -194,4 +194,7 @@
     <string name="theme_accent_opencode">OpenCode Cobalt</string>
     <string name="theme_accent_amber">November Amber</string>
     <string name="theme_accent_dynamic">Material You (Dynamic)</string>
+    <string name="tab_all">All</string>
+    <string name="tab_v2ray">V2Ray</string>
+    <string name="tab_ssh">SSH</string>
 </resources>
