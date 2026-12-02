@@ -287,7 +287,7 @@
         app:backgroundTint="?attr/colorPrimary"
         app:cornerRadius="28dp"
         app:elevation="6dp"
-        app:icon="@drawable/ic_stat_shield"
+        app:icon="@drawable/ic_rustray_logo"
         app:iconPadding="8dp"
         app:iconTint="?attr/colorOnPrimary"
         app:rippleColor="?attr/colorOnPrimary" />
