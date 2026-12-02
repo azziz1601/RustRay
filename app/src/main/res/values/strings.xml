@@ -185,4 +185,13 @@
     <string name="locked_placeholder">Locked</string>
     <string name="v2ray_custom_payload">Use custom payload</string>
     <string name="v2ray_custom_payload_desc">Inject a custom HTTP payload before HTTPUpgrade via local bridge</string>
+    <string name="hint_theme_mode">Theme mode</string>
+    <string name="hint_theme_accent">Color accent</string>
+    <string name="theme_mode_system">Follow system</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_accent_emerald">RustRay Emerald</string>
+    <string name="theme_accent_opencode">OpenCode Cobalt</string>
+    <string name="theme_accent_amber">November Amber</string>
+    <string name="theme_accent_dynamic">Material You (Dynamic)</string>
 </resources>

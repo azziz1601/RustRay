@@ -78,6 +78,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="monospace"
+                        android:fontFeatureSettings="tnum"
                         android:text="00:00:00"
                         android:textColor="@color/text_dim"
                         android:textSize="12sp" />
@@ -144,8 +145,10 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
+                            android:fontFamily="monospace"
+                            android:fontFeatureSettings="tnum"
                             android:text="0 B/s"
-                            android:textColor="@color/primary"
+                            android:textColor="?attr/colorPrimary"
                             android:textSize="18sp"
                             android:textStyle="bold" />
 
@@ -154,6 +157,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
+                            android:fontFamily="monospace"
+                            android:fontFeatureSettings="tnum"
                             android:text="0 B"
                             android:textColor="@color/text_dim"
                             android:textSize="11sp" />
@@ -176,8 +181,10 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
+                            android:fontFamily="monospace"
+                            android:fontFeatureSettings="tnum"
                             android:text="0 B/s"
-                            android:textColor="@color/accent"
+                            android:textColor="?attr/colorSecondary"
                             android:textSize="18sp"
                             android:textStyle="bold" />
 
@@ -186,6 +193,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
+                            android:fontFamily="monospace"
+                            android:fontFeatureSettings="tnum"
                             android:text="0 B"
                             android:textColor="@color/text_dim"
                             android:textSize="11sp" />
@@ -197,6 +206,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
+                    android:fontFeatureSettings="tnum"
                     android:text="@string/active_connections_zero"
                     android:textColor="@color/text_dim"
                     android:textSize="11sp" />
@@ -211,12 +221,12 @@
             android:layout_marginEnd="16dp"
             android:layout_marginTop="12dp"
             android:text="@string/connect"
-            android:textColor="@color/on_primary"
+            android:textColor="?attr/colorOnPrimary"
             android:textSize="16sp"
             android:textStyle="bold"
-            app:backgroundTint="@color/primary"
+            app:backgroundTint="?attr/colorPrimary"
             app:cornerRadius="16dp"
-            app:rippleColor="@color/on_primary" />
+            app:rippleColor="?attr/colorOnPrimary" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnImport"
@@ -293,8 +303,8 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="20dp"
         android:contentDescription="@string/add_profile_desc"
-        app:backgroundTint="@color/primary"
+        app:backgroundTint="?attr/colorPrimary"
         app:srcCompat="@drawable/ic_add"
-        app:tint="@color/on_primary" />
+        app:tint="?attr/colorOnPrimary" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

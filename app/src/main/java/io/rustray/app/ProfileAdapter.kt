@@ -55,10 +55,11 @@ class ProfileAdapter(
             name.text = profile.name
             protocol.text = profile.protocol.label
             protocol.setTextColor(
-                ContextCompat.getColor(
-                    context,
-                    if (profile.protocol == Protocol.SSH) R.color.primary else R.color.accent,
-                ),
+                if (profile.protocol == Protocol.SSH) {
+                    ThemeHelper.colorPrimary(context)
+                } else {
+                    ThemeHelper.colorSecondary(context)
+                },
             )
 
             subtitle.text = when {
@@ -77,11 +78,13 @@ class ProfileAdapter(
                 ),
             )
 
+            selectedBar.setBackgroundColor(ThemeHelper.colorPrimary(context))
             selectedBar.visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
-            card.strokeColor = ContextCompat.getColor(
-                context,
-                if (isSelected) R.color.primary else R.color.outline,
-            )
+            card.strokeColor = if (isSelected) {
+                ThemeHelper.colorPrimary(context)
+            } else {
+                ContextCompat.getColor(context, R.color.outline)
+            }
             card.setCardBackgroundColor(
                 ContextCompat.getColor(context, if (isSelected) R.color.surface_2 else R.color.surface),
             )

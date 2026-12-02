@@ -91,6 +91,7 @@ class EditProfileActivity : AppCompatActivity() {
     private val vmessSecurities = listOf("auto", "aes-128-gcm", "chacha20-poly1305")
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeHelper.applyActivityTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_edit_profile)
         store = ProfileStore(this)

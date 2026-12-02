@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.RustRay" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Theme.RustRay" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorOnPrimary">@color/on_primary</item>
         <item name="colorPrimaryContainer">@color/surface_3</item>
@@ -18,9 +18,27 @@
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="materialCardViewStyle">@style/Widget.RustRay.Card</item>
         <item name="textInputStyle">@style/Widget.RustRay.TextInput</item>
+    </style>
+
+    <style name="ThemeOverlay.RustRay.Emerald" parent="">
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorOnPrimary">@color/on_primary</item>
+        <item name="colorSecondary">@color/accent</item>
+    </style>
+
+    <style name="ThemeOverlay.RustRay.OpenCode" parent="">
+        <item name="colorPrimary">@color/accent_opencode_primary</item>
+        <item name="colorOnPrimary">@color/accent_opencode_on_primary</item>
+        <item name="colorSecondary">@color/accent_opencode_secondary</item>
+    </style>
+
+    <style name="ThemeOverlay.RustRay.Amber" parent="">
+        <item name="colorPrimary">@color/accent_amber_primary</item>
+        <item name="colorOnPrimary">@color/accent_amber_on_primary</item>
+        <item name="colorSecondary">@color/accent_amber_secondary</item>
     </style>
 
     <style name="Widget.RustRay.Card" parent="Widget.Material3.CardView.Filled">
@@ -33,7 +51,7 @@
 
     <style name="Widget.RustRay.TextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
         <item name="boxBackgroundColor">@color/surface</item>
-        <item name="boxStrokeColor">@color/primary</item>
+        <item name="boxStrokeColor">?attr/colorPrimary</item>
         <item name="hintTextColor">@color/text_dim</item>
         <item name="boxCornerRadiusTopStart">12dp</item>
         <item name="boxCornerRadiusTopEnd">12dp</item>
@@ -43,7 +61,7 @@
 
     <style name="Widget.RustRay.TextInput.Dropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
         <item name="boxBackgroundColor">@color/surface</item>
-        <item name="boxStrokeColor">@color/primary</item>
+        <item name="boxStrokeColor">?attr/colorPrimary</item>
         <item name="hintTextColor">@color/text_dim</item>
         <item name="boxCornerRadiusTopStart">12dp</item>
         <item name="boxCornerRadiusTopEnd">12dp</item>

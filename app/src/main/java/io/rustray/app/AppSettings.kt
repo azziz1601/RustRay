@@ -18,6 +18,29 @@ enum class AppLanguage(val tag: String, val label: String) {
     }
 }
 
+enum class AppThemeMode(val wire: String, @StringRes val labelRes: Int) {
+    SYSTEM("system", R.string.theme_mode_system),
+    DARK("dark", R.string.theme_mode_dark),
+    LIGHT("light", R.string.theme_mode_light);
+
+    companion object {
+        fun fromWire(value: String?): AppThemeMode =
+            entries.firstOrNull { it.wire.equals(value, ignoreCase = true) } ?: SYSTEM
+    }
+}
+
+enum class AppThemeAccent(val wire: String, @StringRes val labelRes: Int) {
+    EMERALD("emerald", R.string.theme_accent_emerald),
+    OPENCODE("opencode", R.string.theme_accent_opencode),
+    AMBER("amber", R.string.theme_accent_amber),
+    DYNAMIC("dynamic", R.string.theme_accent_dynamic);
+
+    companion object {
+        fun fromWire(value: String?): AppThemeAccent =
+            entries.firstOrNull { it.wire.equals(value, ignoreCase = true) } ?: EMERALD
+    }
+}
+
 enum class TunProfileOption(val wire: String, val label: String) {
     MOBILE_PLUS("mobile_plus", "MobilePlus"),
     THROUGHPUT("throughput", "Throughput"),
@@ -54,6 +77,8 @@ enum class SplitTunnelMode(val wire: String, @StringRes val labelRes: Int) {
 
 data class AppSettings(
     val language: AppLanguage = AppLanguage.EN,
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val themeAccent: AppThemeAccent = AppThemeAccent.EMERALD,
     val tunMtu: Int = XrayTunInterface.MTU,
     val runtimeProfile: TunProfileOption = TunProfileOption.MOBILE_PLUS,
     val ipv6Route: Boolean = false,
@@ -88,9 +113,13 @@ data class AppSettings(
             existingApps: Set<String>,
             existingMode: SplitTunnelMode,
             language: AppLanguage = AppLanguage.EN,
+            themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+            themeAccent: AppThemeAccent = AppThemeAccent.EMERALD,
         ): AppSettings =
             AppSettings(
                 language = language,
+                themeMode = themeMode,
+                themeAccent = themeAccent,
                 tunMtu = GAMING_MTU,
                 runtimeProfile = TunProfileOption.THROUGHPUT,
                 ipv6Route = false,
@@ -161,6 +190,8 @@ class SettingsStore(context: Context) {
             }
             AppSettings(
                 language = AppLanguage.fromTag(json.optString(KEY_LANGUAGE, null)),
+                themeMode = AppThemeMode.fromWire(json.optString(KEY_THEME_MODE, null)),
+                themeAccent = AppThemeAccent.fromWire(json.optString(KEY_THEME_ACCENT, null)),
                 tunMtu = json.optInt(KEY_MTU, XrayTunInterface.MTU)
                     .coerceIn(XrayTunInterface.MIN_MTU, XrayTunInterface.MAX_MTU),
                 runtimeProfile = TunProfileOption.fromWire(json.optString(KEY_RUNTIME_PROFILE, null)),
@@ -187,6 +218,8 @@ class SettingsStore(context: Context) {
         runCatching {
             val json = JSONObject()
                 .put(KEY_LANGUAGE, settings.language.tag)
+                .put(KEY_THEME_MODE, settings.themeMode.wire)
+                .put(KEY_THEME_ACCENT, settings.themeAccent.wire)
                 .put(
                     KEY_MTU,
                     settings.tunMtu.coerceIn(XrayTunInterface.MIN_MTU, XrayTunInterface.MAX_MTU),
@@ -215,6 +248,8 @@ class SettingsStore(context: Context) {
 
     companion object {
         private const val KEY_LANGUAGE = "app_language"
+        private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_THEME_ACCENT = "theme_accent"
         private const val KEY_MTU = "tun_mtu"
         private const val KEY_RUNTIME_PROFILE = "runtime_profile"
         private const val KEY_IPV6_ROUTE = "ipv6_route"

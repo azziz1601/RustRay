@@ -185,4 +185,13 @@
     <string name="locked_placeholder">Terkunci</string>
     <string name="v2ray_custom_payload">Gunakan payload kustom</string>
     <string name="v2ray_custom_payload_desc">Suntikkan payload HTTP kustom sebelum HTTPUpgrade via bridge lokal</string>
+    <string name="hint_theme_mode">Mode tema</string>
+    <string name="hint_theme_accent">Aksen warna</string>
+    <string name="theme_mode_system">Ikuti sistem</string>
+    <string name="theme_mode_dark">Gelap</string>
+    <string name="theme_mode_light">Terang</string>
+    <string name="theme_accent_emerald">RustRay Emerald</string>
+    <string name="theme_accent_opencode">OpenCode Cobalt</string>
+    <string name="theme_accent_amber">November Amber</string>
+    <string name="theme_accent_dynamic">Material You (Dinamis)</string>
 </resources>

@@ -40,6 +40,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 
 class MainActivity : AppCompatActivity() {
@@ -48,6 +49,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: ProfileAdapter
 
     private lateinit var toolbar: MaterialToolbar
+    private lateinit var cardStatus: MaterialCardView
     private lateinit var statusDot: View
     private lateinit var tvStatus: TextView
     private lateinit var tvDuration: TextView
@@ -75,6 +77,7 @@ class MainActivity : AppCompatActivity() {
     private var lastDownTotal = -1L
     private var lastSampleAt = 0L
     private var lastPhase = VpnPhase.STOPPED
+    private var appliedTheme: Pair<AppThemeMode, AppThemeAccent>? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
@@ -113,6 +116,7 @@ class MainActivity : AppCompatActivity() {
         if (AppCompatDelegate.getApplicationLocales().isEmpty) {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(savedLang))
         }
+        appliedTheme = ThemeHelper.applyActivityTheme(this)
         super.onCreate(savedInstanceState)
         VpnState.init(this)
         EventLog.init(this)
@@ -160,6 +164,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun bindViews() {
         toolbar = findViewById(R.id.toolbar)
+        cardStatus = findViewById(R.id.cardStatus)
         statusDot = findViewById(R.id.statusDot)
         tvStatus = findViewById(R.id.tvStatus)
         tvDuration = findViewById(R.id.tvDuration)
@@ -201,6 +206,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        val currentTheme = SettingsStore(this).load().let { it.themeMode to it.themeAccent }
+        if (appliedTheme != null && appliedTheme != currentTheme) {
+            recreate()
+            return
+        }
         refreshProfiles()
         refreshUi()
         maybeHandleAutoConnect(intent)
@@ -333,15 +343,12 @@ class MainActivity : AppCompatActivity() {
     private fun refreshUi() {
         VpnState.syncFromDisk(this)
         val phase = VpnState.phase
-        val color = ContextCompat.getColor(
-            this,
-            when (phase) {
-                VpnPhase.CONNECTED -> R.color.primary
-                VpnPhase.CONNECTING, VpnPhase.STOPPING -> R.color.warning
-                VpnPhase.ERROR -> R.color.error
-                VpnPhase.STOPPED -> R.color.text_dim
-            },
-        )
+        val color = when (phase) {
+            VpnPhase.CONNECTED -> ThemeHelper.colorPrimary(this)
+            VpnPhase.CONNECTING, VpnPhase.STOPPING -> ContextCompat.getColor(this, R.color.warning)
+            VpnPhase.ERROR -> ContextCompat.getColor(this, R.color.error)
+            VpnPhase.STOPPED -> ContextCompat.getColor(this, R.color.text_dim)
+        }
         statusDot.backgroundTintList = ColorStateList.valueOf(color)
         tvStatus.text = when (phase) {
             VpnPhase.STOPPED -> getString(R.string.status_disconnected)
@@ -351,6 +358,24 @@ class MainActivity : AppCompatActivity() {
             VpnPhase.ERROR -> getString(R.string.status_failed)
         }
         tvStatus.setTextColor(color)
+
+        val density = resources.displayMetrics.density
+        when (phase) {
+            VpnPhase.CONNECTED -> {
+                cardStatus.strokeWidth = (2 * density).toInt()
+                cardStatus.strokeColor = ThemeHelper.colorPrimary(this)
+            }
+
+            VpnPhase.ERROR -> {
+                cardStatus.strokeWidth = (1.5f * density).toInt()
+                cardStatus.strokeColor = ContextCompat.getColor(this, R.color.error)
+            }
+
+            else -> {
+                cardStatus.strokeWidth = (1 * density).toInt()
+                cardStatus.strokeColor = ContextCompat.getColor(this, R.color.outline)
+            }
+        }
 
         val current = cachedProfiles.firstOrNull { it.id == VpnState.profileId } ?: selected
         val name = when (phase) {
@@ -394,10 +419,10 @@ class MainActivity : AppCompatActivity() {
         }
         btnConnect.isEnabled = phase != VpnPhase.STOPPING
         btnConnect.backgroundTintList = ColorStateList.valueOf(
-            ContextCompat.getColor(this, if (active) R.color.error else R.color.primary),
+            if (active) ContextCompat.getColor(this, R.color.error) else ThemeHelper.colorPrimary(this),
         )
         btnConnect.setTextColor(
-            ContextCompat.getColor(this, if (active) android.R.color.white else R.color.on_primary),
+            if (active) ContextCompat.getColor(this, android.R.color.white) else ThemeHelper.colorOnPrimary(this),
         )
 
         if (phase != lastPhase) {
@@ -628,7 +653,7 @@ class MainActivity : AppCompatActivity() {
             text = HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_COMPACT)
             movementMethod = LinkMovementMethod.getInstance()
             setTextColor(ContextCompat.getColor(context, R.color.text))
-            setLinkTextColor(ContextCompat.getColor(context, R.color.accent))
+            setLinkTextColor(ThemeHelper.colorSecondary(context))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             setPadding(padH, padV, padH, padV)
         }

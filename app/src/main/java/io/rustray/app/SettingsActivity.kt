@@ -29,6 +29,8 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var btnPresetGaming: MaterialButton
     private lateinit var btnPresetDefault: MaterialButton
     private lateinit var ddLanguage: MaterialAutoCompleteTextView
+    private lateinit var ddThemeMode: MaterialAutoCompleteTextView
+    private lateinit var ddThemeAccent: MaterialAutoCompleteTextView
     private lateinit var etMtu: TextInputEditText
     private lateinit var ddRuntimeProfile: MaterialAutoCompleteTextView
     private lateinit var swIpv6: MaterialSwitch
@@ -51,6 +53,8 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var btnCaptiveOn: MaterialButton
 
     private var selectedLanguage: AppLanguage = AppLanguage.EN
+    private var selectedThemeMode: AppThemeMode = AppThemeMode.SYSTEM
+    private var selectedThemeAccent: AppThemeAccent = AppThemeAccent.EMERALD
     private var selectedProfile: TunProfileOption = TunProfileOption.MOBILE_PLUS
     private var selectedQueryStrategy: String = "UseIPv4"
     private var selectedSplitMode: SplitTunnelMode = SplitTunnelMode.ALL
@@ -75,6 +79,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeHelper.applyActivityTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
         store = SettingsStore(this)
@@ -95,11 +100,25 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         btnPresetGaming.setOnClickListener {
-            loadIntoUi(AppSettings.gamingPreset(selectedApps.toSet(), selectedSplitMode, selectedLanguage))
+            loadIntoUi(
+                AppSettings.gamingPreset(
+                    selectedApps.toSet(),
+                    selectedSplitMode,
+                    selectedLanguage,
+                    selectedThemeMode,
+                    selectedThemeAccent,
+                ),
+            )
             Toast.makeText(this, getString(R.string.toast_preset_game), Toast.LENGTH_SHORT).show()
         }
         btnPresetDefault.setOnClickListener {
-            loadIntoUi(AppSettings(language = selectedLanguage))
+            loadIntoUi(
+                AppSettings(
+                    language = selectedLanguage,
+                    themeMode = selectedThemeMode,
+                    themeAccent = selectedThemeAccent,
+                ),
+            )
             Toast.makeText(this, getString(R.string.toast_preset_default), Toast.LENGTH_SHORT).show()
         }
         swSniffing.setOnCheckedChangeListener { _, checked ->
@@ -136,6 +155,8 @@ class SettingsActivity : AppCompatActivity() {
         btnPresetGaming = findViewById(R.id.btnPresetGaming)
         btnPresetDefault = findViewById(R.id.btnPresetDefault)
         ddLanguage = findViewById(R.id.ddLanguage)
+        ddThemeMode = findViewById(R.id.ddThemeMode)
+        ddThemeAccent = findViewById(R.id.ddThemeAccent)
         etMtu = findViewById(R.id.etMtu)
         ddRuntimeProfile = findViewById(R.id.ddRuntimeProfile)
         swIpv6 = findViewById(R.id.swIpv6)
@@ -184,6 +205,35 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
+        val themeModes = AppThemeMode.entries
+        ddThemeMode.setAdapter(
+            ArrayAdapter(this, android.R.layout.simple_list_item_1, themeModes.map { getString(it.labelRes) }),
+        )
+        ddThemeMode.setOnItemClickListener { _, _, position, _ ->
+            val chosen = themeModes[position]
+            if (chosen != selectedThemeMode) {
+                selectedThemeMode = chosen
+                val current = store.load()
+                store.save(current.copy(themeMode = chosen))
+                ThemeHelper.applyNightMode(chosen)
+                recreate()
+            }
+        }
+
+        val themeAccents = AppThemeAccent.entries
+        ddThemeAccent.setAdapter(
+            ArrayAdapter(this, android.R.layout.simple_list_item_1, themeAccents.map { getString(it.labelRes) }),
+        )
+        ddThemeAccent.setOnItemClickListener { _, _, position, _ ->
+            val chosen = themeAccents[position]
+            if (chosen != selectedThemeAccent) {
+                selectedThemeAccent = chosen
+                val current = store.load()
+                store.save(current.copy(themeAccent = chosen))
+                recreate()
+            }
+        }
+
         val profiles = TunProfileOption.entries
         ddRuntimeProfile.setAdapter(
             ArrayAdapter(this, android.R.layout.simple_list_item_1, profiles.map { it.label }),
@@ -213,6 +263,10 @@ class SettingsActivity : AppCompatActivity() {
     private fun loadIntoUi(settings: AppSettings) {
         selectedLanguage = settings.language
         ddLanguage.setText(selectedLanguage.label, false)
+        selectedThemeMode = settings.themeMode
+        ddThemeMode.setText(getString(selectedThemeMode.labelRes), false)
+        selectedThemeAccent = settings.themeAccent
+        ddThemeAccent.setText(getString(selectedThemeAccent.labelRes), false)
         etMtu.setText(settings.tunMtu.toString())
         selectedProfile = settings.runtimeProfile
         ddRuntimeProfile.setText(selectedProfile.label, false)
@@ -319,6 +373,8 @@ class SettingsActivity : AppCompatActivity() {
 
         val updated = AppSettings(
             language = selectedLanguage,
+            themeMode = selectedThemeMode,
+            themeAccent = selectedThemeAccent,
             tunMtu = mtu,
             runtimeProfile = selectedProfile,
             ipv6Route = swIpv6.isChecked,
